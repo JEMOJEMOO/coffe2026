@@ -1,0 +1,144 @@
+
+from core.models import (
+    Company,
+    Location,
+    Department,
+    Currency
+)
+
+from django.contrib.auth.models import Group
+
+
+# =====================================
+# CREATE COMPANY
+# =====================================
+
+company, created = Company.objects.get_or_create(
+    name="Coffee Export Company",
+    defaults={
+        "trading_name": "Coffee Export",
+        "country": "Rwanda",
+        "base_currency": "RWF",
+        "email": "",
+    }
+)
+
+
+# =====================================
+# CREATE CURRENCIES
+# =====================================
+
+Currency.objects.get_or_create(
+    code="RWF",
+    defaults={
+        "name": "Rwandan Franc",
+        "symbol": "FRw",
+    }
+)
+
+Currency.objects.get_or_create(
+    code="USD",
+    defaults={
+        "name": "United States Dollar",
+        "symbol": "$",
+    }
+)
+
+
+# =====================================
+# CREATE LOCATIONS
+# =====================================
+
+locations = [
+    {
+        "name": "Head Office",
+        "code": "HQ001",
+        "location_type": "HEAD_OFFICE",
+        "country": "Rwanda",
+    },
+
+    {
+        "name": "Nyamasheke Washing Station",
+        "code": "WS001",
+        "location_type": "WASHING_STATION",
+        "country": "Rwanda",
+        "district": "Nyamasheke",
+    },
+
+    {
+        "name": "Gakenke Washing Station",
+        "code": "WS002",
+        "location_type": "WASHING_STATION",
+        "country": "Rwanda",
+        "district": "Gakenke",
+    },
+
+    {
+        "name": "Coffee Processing Factory",
+        "code": "FAC001",
+        "location_type": "PROCESSING_FACTORY",
+        "country": "Rwanda",
+    },
+
+    {
+        "name": "Coffee Roasting Facility",
+        "code": "RF001",
+        "location_type": "ROASTING_FACILITY",
+        "country": "Rwanda",
+    },
+
+    {
+        "name": "Main Coffee Warehouse",
+        "code": "WH001",
+        "location_type": "WAREHOUSE",
+        "country": "Rwanda",
+    },
+]
+
+for item in locations:
+    Location.objects.get_or_create(
+        company=company,
+        code=item["code"],
+        defaults=item
+    )
+
+
+# =====================================
+# CREATE DEPARTMENTS
+# =====================================
+
+departments = [
+    ("Human Resources", "HR"),
+    ("Finance", "FIN"),
+    ("Procurement", "PROC"),
+    ("Production", "PROD"),
+    ("Quality Assurance", "QA"),
+    ("Inventory", "INV"),
+    ("Sales and Marketing", "SALES"),
+    ("Export and Logistics", "LOG"),
+    ("Information Technology", "IT"),
+]
+
+for name, code in departments:
+    Department.objects.get_or_create(
+        company=company,
+        code=code,
+        defaults={"name": name}
+    )
+
+
+# =====================================
+# CREATE USER GROUPS
+# =====================================
+
+groups = [
+    "ERP Administrators",
+    "Department Managers",
+    "ERP Staff",
+]
+
+for group_name in groups:
+    Group.objects.get_or_create(name=group_name)
+
+
+print("Coffee ERP company structure created successfully!")
