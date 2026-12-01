@@ -1,0 +1,28 @@
+
+Coffee_ERP/
+│
+├── venv/
+│
+├── config/
+│   ├── __init__.py
+│   ├── settings.py
+│   ├── urls.py
+│   ├── asgi.py
+│   └── wsgi.py
+│
+├── core/
+│   ├── migrations/
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py
+│   ├── tests.py
+│   ├── views.py
+│   └── urls.py
+│
+├── templates/
+│   └── core/
+│       └── dashboard.html
+│
+├── manage.py
+└── db.sqlite3
