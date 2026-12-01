@@ -1,36 +1,31 @@
-using System;
+# Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-class Program
-{
-    static void Main()
-    {
-        Console.WriteLine("COFFEEGUARD");
-        Console.WriteLine("Coffee Weighing System");
-        Console.WriteLine();
+from odoo import api, models
 
-        Console.Write("Enter test weight in kilograms: ");
 
-        if (!decimal.TryParse(Console.ReadLine(), out decimal weight)
-            || weight <= 0)
-        {
-            Console.WriteLine("Invalid weight.");
-            return;
+class Website(models.Model):
+    _inherit = 'website'
+
+    @api.model
+    def get_test_themes_websites_theme_preview(self):
+        websites_themes = self.env['website'].get_test_themes_websites()
+        return {
+            website.id: f"/web/image/{website.theme_id.sudo().image_ids[0].id}"
+            for website in websites_themes.filtered(lambda w: w.theme_id.sudo().image_ids)
         }
 
-        Console.Write("Enter price per kilogram in RWF: ");
+    def get_test_themes_websites(self):
+        website_imd_ids = self.env['ir.model.data'].sudo().search([
+            ('module', '=', 'test_themes'),
+            ('model', '=', 'website'),
+        ])
+        return self.browse(website_imd_ids.mapped('res_id'))
 
-        if (!decimal.TryParse(Console.ReadLine(), out decimal price)
-            || price <= 0)
-        {
-            Console.WriteLine("Invalid price.");
-            return;
-        }
-
-        decimal total = weight * price;
-
-        Console.WriteLine();
-        Console.WriteLine($"Weight: {weight:N2} kg");
-        Console.WriteLine($"Price per kg: {price:N0} RWF");
-        Console.WriteLine($"Total amount: {total:N0} RWF");
-    }
-}
+    def unlink(self):
+        websites_themes = self.get_test_themes_websites()
+        if self in websites_themes:
+            # Bypass foreign key constraint
+            website_domain = [('website_id', '=', self.id)]
+            self.env['ir.ui.view'].with_context(active_test=False, force_delete=True).search(website_domain).unlink()
+            self.env['ir.attachment'].with_context(active_test=False).search(website_domain).unlink()
+        return super().unlink()
