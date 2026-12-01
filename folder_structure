@@ -1,0 +1,6 @@
+
+templates/
+    registration/
+        login.html
+    core/
+        dashboard.html
