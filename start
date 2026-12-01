@@ -1,0 +1,36 @@
+using System;
+
+class Program
+{
+    static void Main()
+    {
+        Console.WriteLine("COFFEEGUARD");
+        Console.WriteLine("Coffee Weighing System");
+        Console.WriteLine();
+
+        Console.Write("Enter test weight in kilograms: ");
+
+        if (!decimal.TryParse(Console.ReadLine(), out decimal weight)
+            || weight <= 0)
+        {
+            Console.WriteLine("Invalid weight.");
+            return;
+        }
+
+        Console.Write("Enter price per kilogram in RWF: ");
+
+        if (!decimal.TryParse(Console.ReadLine(), out decimal price)
+            || price <= 0)
+        {
+            Console.WriteLine("Invalid price.");
+            return;
+        }
+
+        decimal total = weight * price;
+
+        Console.WriteLine();
+        Console.WriteLine($"Weight: {weight:N2} kg");
+        Console.WriteLine($"Price per kg: {price:N0} RWF");
+        Console.WriteLine($"Total amount: {total:N0} RWF");
+    }
+}
