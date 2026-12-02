@@ -385,10 +385,14 @@ class CoffeePurchase(models.Model):
 class CoffeePurchaseItem(models.Model):
 
     COFFEE_FORM_CHOICES = [
-        ("CHERRY", "Coffee Cherries"),
-        ("PARCHMENT", "Parchment Coffee"),
-        ("GREEN", "Green Coffee Beans"),
-    ]
+    ("CHERRY", "Coffee Cherries"),
+    ("PULPED", "Pulped Coffee"),
+    ("FERMENTED_PARCHMENT", "Fermented Parchment"),
+    ("WASHED_PARCHMENT", "Washed Parchment"),
+    ("DRY_PARCHMENT", "Dry Parchment"),
+    ("GREEN", "Green Coffee Beans"),
+    ("ROASTED", "Roasted Coffee"),
+]
 
     purchase = models.ForeignKey(
         CoffeePurchase,
