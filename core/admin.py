@@ -21,5 +21,7 @@ admin.site.register(EmployeeProfile)
 admin.site.register(Cooperative)
 admin.site.register(Farmer)
 admin.site.register(CooperativeMembership)
-admin.site.register(CoffeePurchase)
-admin.site.register(CoffeePurchaseItem)
+
+class CoffeePurchaseItemInline(admin.TabularInline):
+    model = CoffeePurchaseItem
+    extra = 1
