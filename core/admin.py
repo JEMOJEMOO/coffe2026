@@ -53,3 +53,44 @@ list_filter = ("status", "currency", "purchase_date")
     )
 
  inlines = [CoffeePurchaseItemInline]
+@admin.register(CoffeeStock)
+class CoffeeStockAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "company",
+        "location",
+        "coffee_form",
+        "quantity_kg",
+        "updated_at",
+    )
+
+    list_filter = (
+        "company",
+        "location",
+        "coffee_form",
+    )
+
+
+@admin.register(StockMovement)
+class StockMovementAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "company",
+        "location",
+        "coffee_form",
+        "movement_type",
+        "quantity_kg",
+        "created_at",
+    )
+
+    list_filter = (
+        "company",
+        "location",
+        "coffee_form",
+        "movement_type",
+    )
+
+    search_fields = (
+        "notes",
+        "purchase__purchase_number",
+    )
