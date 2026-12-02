@@ -1,3 +1,4 @@
+
 from django.contrib import admin
 from .models import (
     Company,
@@ -6,6 +7,9 @@ from .models import (
     ExchangeRate,
     Location,
     EmployeeProfile,
+    Cooperative,
+    Farmer,
+    CooperativeMembership,
 )
 
 admin.site.register(Company)
@@ -14,3 +18,6 @@ admin.site.register(Department)
 admin.site.register(ExchangeRate)
 admin.site.register(Location)
 admin.site.register(EmployeeProfile)
+admin.site.register(Cooperative)
+admin.site.register(Farmer)
+admin.site.register(CooperativeMembership)
