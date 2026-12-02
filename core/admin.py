@@ -14,6 +14,9 @@ from .models import (
     CoffeePurchaseItem,
     CoffeeStock,
     StockMovement,
+    ProcessingBatch,
+    ProcessingInput,
+    ProcessingOutput,
 )
 
 admin.site.register(Company)
