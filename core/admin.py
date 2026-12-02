@@ -25,3 +25,16 @@ admin.site.register(CooperativeMembership)
 class CoffeePurchaseItemInline(admin.TabularInline):
     model = CoffeePurchaseItem
     extra = 1
+
+@admin.register(CoffeePurchase)
+class CoffeePurchaseAdmin(admin.ModelAdmin):
+    list_display = (
+        "purchase_number",
+        "company",
+        "purchase_date",
+        "farmer",
+        "cooperative",
+        "receiving_location",
+        "currency",
+        "status",
+    )
