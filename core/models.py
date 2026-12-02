@@ -426,3 +426,50 @@ class CoffeePurchaseItem(models.Model):
 
     def __str__(self):
         return f"{self.purchase.purchase_number} - {self.get_coffee_form_display()}"
+
+
+class CoffeeStock(models.Model):
+
+    COFFEE_FORM_CHOICES = [
+        ("CHERRY", "Coffee Cherries"),
+        ("PARCHMENT", "Parchment Coffee"),
+        ("GREEN", "Green Coffee Beans"),
+    ]
+
+    company = models.ForeignKey(
+        Company,
+        on_delete=models.CASCADE
+    )
+
+    location = models.ForeignKey(
+        Location,
+        on_delete=models.PROTECT
+    )
+
+    coffee_form = models.CharField(
+        max_length=20,
+        choices=COFFEE_FORM_CHOICES
+    )
+
+    quantity_kg = models.DecimalField(
+        max_digits=14,
+        decimal_places=3,
+        default=0
+    )
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company", "location", "coffee_form"],
+                name="unique_coffee_stock_per_location"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity_kg__gte=0),
+                name="coffee_stock_cannot_be_negative"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.location} - {self.coffee_form}: {self.quantity_kg} kg"
