@@ -48,3 +48,4 @@ list_filter = ("status", "currency", "purchase_date")
          "cooperative__name",
     )
 
+ inlines = [CoffeePurchaseItemInline]
