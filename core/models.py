@@ -560,11 +560,13 @@ class StockMovement(models.Model):
 
 PROCESSING_COFFEE_FORM_CHOICES = [
     ("CHERRY", "Coffee Cherries"),
-    ("PARCHMENT", "Parchment Coffee"),
+    ("PULPED", "Pulped Coffee"),
+    ("FERMENTED_PARCHMENT", "Fermented Parchment"),
+    ("WASHED_PARCHMENT", "Washed Parchment"),
+    ("DRY_PARCHMENT", "Dry Parchment"),
     ("GREEN", "Green Coffee Beans"),
     ("ROASTED", "Roasted Coffee"),
 ]
-
 
 class ProcessingBatch(models.Model):
 
