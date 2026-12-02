@@ -42,4 +42,5 @@ class CoffeePurchaseAdmin(admin.ModelAdmin):
 list_filter = ("status", "currency", "purchase_date")
 
     search_fields = (
+         "purchase_number",
 
