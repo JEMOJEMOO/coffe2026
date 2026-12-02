@@ -10,6 +10,7 @@ from .models import (
     Cooperative,
     Farmer,
     CooperativeMembership,
+    CoffeePurchaseItem,
 )
 
 admin.site.register(Company)
