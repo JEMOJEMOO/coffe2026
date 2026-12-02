@@ -39,4 +39,7 @@ class CoffeePurchaseAdmin(admin.ModelAdmin):
         "status",
     )
 
-list_filter = 
+list_filter = ("status", "currency", "purchase_date")
+
+    search_fields = (
+
