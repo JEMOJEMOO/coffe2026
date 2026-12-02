@@ -45,4 +45,6 @@ list_filter = ("status", "currency", "purchase_date")
          "purchase_number",
         "farmer__first_name",
          "farmer__last_name",
+         "cooperative__name",
+    )
 
