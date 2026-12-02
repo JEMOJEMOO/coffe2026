@@ -178,3 +178,31 @@ class ProcessingOutputAdmin(admin.ModelAdmin):
     search_fields = (
         "batch__batch_number",
     )
+    # ==========================================
+# PROCESSING EQUIPMENT
+# ==========================================
+
+@admin.register(ProcessingEquipment)
+class ProcessingEquipmentAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "equipment_code",
+        "name",
+        "company",
+        "location",
+        "equipment_type",
+        "capacity_kg",
+        "active",
+    )
+
+    list_filter = (
+        "company",
+        "location",
+        "equipment_type",
+        "active",
+    )
+
+    search_fields = (
+        "equipment_code",
+        "name",
+    )
