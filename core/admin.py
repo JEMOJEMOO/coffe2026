@@ -131,6 +131,25 @@ class ProcessingBatchAdmin(admin.ModelAdmin):
         "start_time",
         "end_time",
     )
+    @admin.display(description="Input (kg)")
+    def total_input_kg(self, obj):
+        return obj.total_input_kg
+
+    @admin.display(description="Output (kg)")
+    def total_output_kg(self, obj):
+        return obj.total_output_kg
+
+    @admin.display(description="Weight Difference (kg)")
+    def weight_difference_kg(self, obj):
+        return obj.weight_difference_kg
+
+    @admin.display(description="Yield (%)")
+    def yield_percentage(self, obj):
+        return round(obj.yield_percentage, 2)
+
+    @admin.display(description="Loss (%)")
+    def loss_percentage(self, obj):
+        return round(obj.loss_percentage, 2)
 
     list_filter = (
         "company",
