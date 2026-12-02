@@ -278,3 +278,151 @@ class CooperativeMembership(models.Model):
     def __str__(self):
         return f"{self.farmer} - {self.cooperative}"
 
+
+class CoffeePurchase(models.Model):
+
+    STATUS_CHOICES = [
+        ("DRAFT", "Draft"),
+        ("CONFIRMED", "Confirmed"),
+        ("RECEIVED", "Received"),
+        ("CANCELLED", "Cancelled"),
+    ]
+
+    company = models.ForeignKey(
+        Company,
+        on_delete=models.PROTECT,
+        related_name="coffee_purchases"
+    )
+
+    purchase_number = models.CharField(max_length=50)
+
+    farmer = models.ForeignKey(
+        Farmer,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="coffee_purchases"
+    )
+
+    cooperative = models.ForeignKey(
+        Cooperative,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="coffee_purchases"
+    )
+
+    purchase_date = models.DateField()
+
+    receiving_location = models.ForeignKey(
+        Location,
+        on_delete=models.PROTECT,
+        related_name="coffee_purchases"
+    )
+
+    currency = models.ForeignKey(
+        Currency,
+        on_delete=models.PROTECT
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="DRAFT"
+    )
+
+    notes = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company", "purchase_number"],
+                name="unique_purchase_number_per_company"
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(farmer__isnull=False, cooperative__isnull=True)
+                    | models.Q(farmer__isnull=True, cooperative__isnull=False)
+                ),
+                name="purchase_has_exactly_one_supplier"
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if self.farmer and self.farmer.company_id != self.company_id:
+            raise ValidationError(
+                "The farmer must belong to the selected company."
+            )
+
+        if self.cooperative and self.cooperative.company_id != self.company_id:
+            raise ValidationError(
+                "The cooperative must belong to the selected company."
+            )
+
+        if (
+            self.receiving_location
+            and self.receiving_location.company_id != self.company_id
+        ):
+            raise ValidationError(
+                "The receiving location must belong to the selected company."
+            )
+
+    @property
+    def total_amount(self):
+        return sum(
+            (item.line_total for item in self.items.all()),
+            start=0
+        )
+
+    def __str__(self):
+        return self.purchase_number
+
+
+class CoffeePurchaseItem(models.Model):
+
+    COFFEE_FORM_CHOICES = [
+        ("CHERRY", "Coffee Cherries"),
+        ("PARCHMENT", "Parchment Coffee"),
+        ("GREEN", "Green Coffee Beans"),
+    ]
+
+    purchase = models.ForeignKey(
+        CoffeePurchase,
+        on_delete=models.CASCADE,
+        related_name="items"
+    )
+
+    coffee_form = models.CharField(
+        max_length=20,
+        choices=COFFEE_FORM_CHOICES
+    )
+
+    quantity_kg = models.DecimalField(
+        max_digits=14,
+        decimal_places=3
+    )
+
+    unit_price = models.DecimalField(
+        max_digits=14,
+        decimal_places=2
+    )
+
+    @property
+    def line_total(self):
+        return self.quantity_kg * self.unit_price
+
+    def clean(self):
+        super().clean()
+
+        if self.quantity_kg is not None and self.quantity_kg <= 0:
+            raise ValidationError("Quantity must be greater than zero.")
+
+        if self.unit_price is not None and self.unit_price < 0:
+            raise ValidationError("Unit price cannot be negative.")
+
+    def __str__(self):
+        return f"{self.purchase.purchase_number} - {self.get_coffee_form_display()}"
