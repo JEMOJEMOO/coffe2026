@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
-    #coffee erp apps
+    #coffee erp applications
     'core',
 ]
 
