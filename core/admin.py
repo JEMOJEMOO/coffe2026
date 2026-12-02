@@ -97,3 +97,83 @@ class StockMovementAdmin(admin.ModelAdmin):
         "notes",
         "purchase__purchase_number",
     )
+# ==========================================
+# COFFEE PROCESSING AND PRODUCTION
+# ==========================================
+
+class ProcessingInputInline(admin.TabularInline):
+    model = ProcessingInput
+    extra = 1
+
+
+class ProcessingOutputInline(admin.TabularInline):
+    model = ProcessingOutput
+    extra = 1
+
+
+@admin.register(ProcessingBatch)
+class ProcessingBatchAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "batch_number",
+        "company",
+        "location",
+        "process_type",
+        "status",
+        "supervisor",
+        "start_time",
+        "end_time",
+    )
+
+    list_filter = (
+        "company",
+        "location",
+        "process_type",
+        "status",
+    )
+
+    search_fields = (
+        "batch_number",
+        "notes",
+    )
+
+    inlines = [
+        ProcessingInputInline,
+        ProcessingOutputInline,
+    ]
+
+
+@admin.register(ProcessingInput)
+class ProcessingInputAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "batch",
+        "coffee_form",
+        "quantity_kg",
+    )
+
+    list_filter = (
+        "coffee_form",
+    )
+
+    search_fields = (
+        "batch__batch_number",
+    )
+
+
+@admin.register(ProcessingOutput)
+class ProcessingOutputAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "batch",
+        "coffee_form",
+        "quantity_kg",
+    )
+
+    list_filter = (
+        "coffee_form",
+    )
+
+    search_fields = (
+        "batch__batch_number",
+    )
