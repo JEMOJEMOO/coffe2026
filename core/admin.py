@@ -38,3 +38,5 @@ class CoffeePurchaseAdmin(admin.ModelAdmin):
         "currency",
         "status",
     )
+
+list_filter = 
