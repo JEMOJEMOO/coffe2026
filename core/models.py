@@ -185,3 +185,96 @@ class ExchangeRate(models.Model):
 
     def __str__(self):
         return f"{self.from_currency} to {self.to_currency}: {self.rate}"
+
+
+class Cooperative(models.Model):
+    company = models.ForeignKey(
+        Company,
+        on_delete=models.CASCADE,
+        related_name="cooperatives"
+    )
+    name = models.CharField(max_length=200)
+    code = models.CharField(max_length=30)
+    registration_number = models.CharField(
+        max_length=100,
+        blank=True
+    )
+    contact_person = models.CharField(max_length=150)
+    phone = models.CharField(max_length=30)
+    email = models.EmailField(blank=True)
+    country = models.CharField(max_length=100, default="Rwanda")
+    province = models.CharField(max_length=100, blank=True)
+    district = models.CharField(max_length=100, blank=True)
+    address = models.TextField(blank=True)
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company", "code"],
+                name="unique_cooperative_code_per_company"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.code} - {self.name}"
+
+
+class Farmer(models.Model):
+    company = models.ForeignKey(
+        Company,
+        on_delete=models.CASCADE,
+        related_name="farmers"
+    )
+    farmer_number = models.CharField(max_length=30)
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    phone = models.CharField(max_length=30, blank=True)
+    country = models.CharField(max_length=100, default="Rwanda")
+    province = models.CharField(max_length=100, blank=True)
+    district = models.CharField(max_length=100, blank=True)
+    sector = models.CharField(max_length=100, blank=True)
+    cell = models.CharField(max_length=100, blank=True)
+    village = models.CharField(max_length=100, blank=True)
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company", "farmer_number"],
+                name="unique_farmer_number_per_company"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.farmer_number} - {self.first_name} {self.last_name}"
+
+
+class CooperativeMembership(models.Model):
+    farmer = models.ForeignKey(
+        Farmer,
+        on_delete=models.CASCADE,
+        related_name="memberships"
+    )
+    cooperative = models.ForeignKey(
+        Cooperative,
+        on_delete=models.CASCADE,
+        related_name="memberships"
+    )
+    membership_number = models.CharField(max_length=50, blank=True)
+    joined_date = models.DateField(null=True, blank=True)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["farmer", "cooperative"],
+                name="unique_farmer_cooperative_membership"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.farmer} - {self.cooperative}"
+
