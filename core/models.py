@@ -567,7 +567,92 @@ PROCESSING_COFFEE_FORM_CHOICES = [
     ("GREEN", "Green Coffee Beans"),
     ("ROASTED", "Roasted Coffee"),
 ]
+# ==========================================
+# PRODUCTION EQUIPMENT
+# ==========================================
 
+class ProcessingEquipment(models.Model):
+
+    EQUIPMENT_TYPES = [
+        ("PULPING_MACHINE", "Pulping Machine"),
+        ("FERMENTATION_TANK", "Fermentation Tank"),
+        ("WASHING_UNIT", "Washing Unit"),
+        ("MECHANICAL_DRYER", "Mechanical Dryer"),
+        ("HULLER", "Coffee Huller"),
+        ("SORTING_MACHINE", "Sorting and Grading Machine"),
+        ("ROASTER", "Coffee Roaster"),
+        ("BLENDER", "Coffee Blender"),
+        ("OTHER", "Other Equipment"),
+    ]
+
+    company = models.ForeignKey(
+        Company,
+        on_delete=models.PROTECT,
+        related_name="processing_equipment"
+    )
+
+    location = models.ForeignKey(
+        Location,
+        on_delete=models.PROTECT,
+        related_name="processing_equipment"
+    )
+
+    equipment_code = models.CharField(max_length=50)
+
+    name = models.CharField(max_length=150)
+
+    equipment_type = models.CharField(
+        max_length=30,
+        choices=EQUIPMENT_TYPES
+    )
+
+    capacity_kg = models.DecimalField(
+        max_digits=14,
+        decimal_places=3,
+        null=True,
+        blank=True
+    )
+
+    active = models.BooleanField(default=True)
+
+    installation_date = models.DateField(
+        null=True,
+        blank=True
+    )
+
+    notes = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company", "equipment_code"],
+                name="unique_equipment_code_per_company"
+            )
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if (
+            self.company_id
+            and self.location_id
+            and self.location.company_id != self.company_id
+        ):
+            raise ValidationError(
+                "Equipment location must belong to the selected company."
+            )
+
+        if self.capacity_kg is not None and self.capacity_kg <= 0:
+            raise ValidationError(
+                "Equipment capacity must be greater than zero."
+            )
+
+    def __str__(self):
+        return f"{self.equipment_code} - {self.name}"
 class ProcessingBatch(models.Model):
 
     PROCESS_TYPES = [
