@@ -470,6 +470,73 @@ class CoffeeStock(models.Model):
                 name="coffee_stock_cannot_be_negative"
             ),
         ]
+        class StockMovement(models.Model):
+
+    MOVEMENT_CHOICES = [
+        ("RECEIVE", "Coffee Received"),
+        ("ISSUE", "Coffee Issued"),
+        ("TRANSFER_IN", "Transfer In"),
+        ("TRANSFER_OUT", "Transfer Out"),
+        ("PROCESSING_IN", "Processing Output"),
+        ("PROCESSING_OUT", "Processing Input"),
+        ("ADJUSTMENT_IN", "Stock Adjustment In"),
+        ("ADJUSTMENT_OUT", "Stock Adjustment Out"),
+    ]
+
+    company = models.ForeignKey(
+        Company,
+        on_delete=models.CASCADE
+    )
+
+    location = models.ForeignKey(
+        Location,
+        on_delete=models.PROTECT
+    )
+
+    coffee_form = models.CharField(
+        max_length=20,
+        choices=CoffeeStock.COFFEE_FORM_CHOICES
+    )
+
+    movement_type = models.CharField(
+        max_length=20,
+        choices=MOVEMENT_CHOICES
+    )
+
+    quantity_kg = models.DecimalField(
+        max_digits=14,
+        decimal_places=3
+    )
+
+    purchase = models.ForeignKey(
+        CoffeePurchase,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="stock_movements"
+    )
+
+    notes = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity_kg__gt=0),
+                name="stock_movement_quantity_must_be_positive"
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.get_movement_type_display()} - "
+            f"{self.coffee_form} - {self.quantity_kg} kg"
+        )
 
     def __str__(self):
         return f"{self.location} - {self.coffee_form}: {self.quantity_kg} kg"
+
+
