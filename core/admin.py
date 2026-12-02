@@ -119,6 +119,7 @@ class ProcessingBatchAdmin(admin.ModelAdmin):
         "batch_number",
         "company",
         "location",
+         "equipment",
         "process_type",
         "status",
         "supervisor",
