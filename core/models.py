@@ -541,3 +541,221 @@ class StockMovement(models.Model):
             f"{self.get_movement_type_display()} - "
             f"{self.coffee_form} - {self.quantity_kg} kg"
         )
+        
+# ==========================================
+# COFFEE PROCESSING AND PRODUCTION
+# ==========================================
+
+PROCESSING_COFFEE_FORM_CHOICES = [
+    ("CHERRY", "Coffee Cherries"),
+    ("PARCHMENT", "Parchment Coffee"),
+    ("GREEN", "Green Coffee Beans"),
+    ("ROASTED", "Roasted Coffee"),
+]
+
+
+class ProcessingBatch(models.Model):
+
+    PROCESS_TYPES = [
+        ("WASHING", "Washing"),
+        ("DRYING", "Drying"),
+        ("HULLING", "Hulling"),
+        ("SORTING", "Sorting and Grading"),
+        ("ROASTING", "Roasting"),
+        ("BLENDING", "Blending"),
+        ("OTHER", "Other Processing"),
+    ]
+
+    STATUS_CHOICES = [
+        ("DRAFT", "Draft"),
+        ("IN_PROGRESS", "In Progress"),
+        ("COMPLETED", "Completed"),
+        ("CANCELLED", "Cancelled"),
+    ]
+
+    company = models.ForeignKey(
+        Company,
+        on_delete=models.PROTECT,
+        related_name="processing_batches"
+    )
+
+    batch_number = models.CharField(max_length=50)
+
+    location = models.ForeignKey(
+        Location,
+        on_delete=models.PROTECT,
+        related_name="processing_batches"
+    )
+
+    process_type = models.CharField(
+        max_length=20,
+        choices=PROCESS_TYPES
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="DRAFT"
+    )
+
+    supervisor = models.ForeignKey(
+        EmployeeProfile,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="supervised_batches"
+    )
+
+    recorded_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recorded_processing_batches"
+    )
+
+    start_time = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    end_time = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    notes = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company", "batch_number"],
+                name="unique_processing_batch_per_company"
+            )
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if (
+            self.location_id
+            and self.company_id
+            and self.location.company_id != self.company_id
+        ):
+            raise ValidationError(
+                "The processing location must belong to the selected company."
+            )
+
+        if self.start_time and self.end_time:
+            if self.end_time < self.start_time:
+                raise ValidationError(
+                    "End time cannot be earlier than start time."
+                )
+
+    @property
+    def total_input_kg(self):
+        return sum(
+            (item.quantity_kg for item in self.inputs.all()),
+            0
+        )
+
+    @property
+    def total_output_kg(self):
+        return sum(
+            (item.quantity_kg for item in self.outputs.all()),
+            0
+        )
+
+    def __str__(self):
+        return f"{self.batch_number} - {self.get_process_type_display()}"
+
+
+class ProcessingInput(models.Model):
+
+    batch = models.ForeignKey(
+        ProcessingBatch,
+        on_delete=models.PROTECT,
+        related_name="inputs"
+    )
+
+    coffee_form = models.CharField(
+        max_length=20,
+        choices=PROCESSING_COFFEE_FORM_CHOICES
+    )
+
+    quantity_kg = models.DecimalField(
+        max_digits=14,
+        decimal_places=3
+    )
+
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity_kg__gt=0),
+                name="processing_input_quantity_positive"
+            )
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if self.quantity_kg is not None and self.quantity_kg <= 0:
+            raise ValidationError(
+                "Processing input quantity must be greater than zero."
+            )
+
+    def __str__(self):
+        return (
+            f"{self.batch.batch_number} - "
+            f"Input: {self.coffee_form} - {self.quantity_kg} kg"
+        )
+
+
+class ProcessingOutput(models.Model):
+
+    batch = models.ForeignKey(
+        ProcessingBatch,
+        on_delete=models.PROTECT,
+        related_name="outputs"
+    )
+
+    coffee_form = models.CharField(
+        max_length=20,
+        choices=PROCESSING_COFFEE_FORM_CHOICES
+    )
+
+    quantity_kg = models.DecimalField(
+        max_digits=14,
+        decimal_places=3
+    )
+
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity_kg__gt=0),
+                name="processing_output_quantity_positive"
+            )
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if self.quantity_kg is not None and self.quantity_kg <= 0:
+            raise ValidationError(
+                "Processing output quantity must be greater than zero."
+            )
+
+    def __str__(self):
+        return (
+            f"{self.batch.batch_number} - "
+            f"Output: {self.coffee_form} - {self.quantity_kg} kg"
+        )
+
