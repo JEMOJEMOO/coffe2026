@@ -430,7 +430,15 @@ class CoffeePurchaseItem(models.Model):
 
     def __str__(self):
         return f"{self.purchase.purchase_number} - {self.get_coffee_form_display()}"
-
+[
+    ("CHERRY", "Coffee Cherries"),
+    ("PULPED", "Pulped Coffee"),
+    ("FERMENTED_PARCHMENT", "Fermented Parchment"),
+    ("WASHED_PARCHMENT", "Washed Parchment"),
+    ("DRY_PARCHMENT", "Dry Parchment"),
+    ("GREEN", "Green Coffee Beans"),
+    ("ROASTED", "Roasted Coffee"),
+]
 
 
 class CoffeeStock(models.Model):
