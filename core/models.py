@@ -3,60 +3,30 @@ from django.db import models
 from django.contrib.auth.models import User
 
 
-# =====================================
-# 1. COMPANY
-# =====================================
-
 class Company(models.Model):
-
     name = models.CharField(max_length=200)
-    trading_name = models.CharField(
-        max_length=200,
-        blank=True
-    )
-
-    registration_number = models.CharField(
-        max_length=100,
-        blank=True
-    )
-
-    tax_number = models.CharField(
-        max_length=100,
-        blank=True
-    )
-
+    trading_name = models.CharField(max_length=200, blank=True)
+    registration_number = models.CharField(max_length=100, blank=True)
+    tax_number = models.CharField(max_length=100, blank=True)
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=30, blank=True)
-
-    country = models.CharField(
-        max_length=100,
-        default="Rwanda"
-    )
-
+    country = models.CharField(max_length=100, default="Rwanda")
     address = models.TextField(blank=True)
-
-    BASE_CURRENCIES = [
-        ("RWF", "Rwandan Franc"),
-        ("USD", "US Dollar"),
-    ]
 
     base_currency = models.CharField(
         max_length=3,
-        choices=BASE_CURRENCIES,
-        default="RWF"
+        default="RWF",
+        choices=[
+            ("RWF", "Rwandan Franc"),
+            ("USD", "US Dollar"),
+        ]
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
 
-    updated_at = models.DateTimeField(auto_now=True)
-
     def __str__(self):
         return self.name
 
-
-# =====================================
-# 2. COMPANY LOCATIONS
-# =====================================
 
 class Location(models.Model):
 
@@ -67,7 +37,7 @@ class Location(models.Model):
         ("PROCESSING_FACTORY", "Processing Factory"),
         ("ROASTING_FACILITY", "Roasting Facility"),
         ("WAREHOUSE", "Warehouse"),
-        ("PORT", "Port / Export Facility"),
+        ("PORT", "Port"),
     ]
 
     company = models.ForeignKey(
@@ -77,9 +47,7 @@ class Location(models.Model):
     )
 
     name = models.CharField(max_length=200)
-
     code = models.CharField(max_length=30)
-
     location_type = models.CharField(
         max_length=30,
         choices=LOCATION_TYPES
@@ -90,22 +58,15 @@ class Location(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name="sub_locations"
+        related_name="child_locations"
     )
 
-    country = models.CharField(max_length=100)
-
+    country = models.CharField(max_length=100, default="Rwanda")
     province = models.CharField(max_length=100, blank=True)
-
     district = models.CharField(max_length=100, blank=True)
-
     address = models.TextField(blank=True)
-
     phone = models.CharField(max_length=30, blank=True)
-
-    is_active = models.BooleanField(default=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
+    active = models.BooleanField(default=True)
 
     class Meta:
         constraints = [
@@ -119,12 +80,7 @@ class Location(models.Model):
         return f"{self.name} ({self.code})"
 
 
-# =====================================
-# 3. DEPARTMENTS
-# =====================================
-
 class Department(models.Model):
-
     company = models.ForeignKey(
         Company,
         on_delete=models.CASCADE,
@@ -132,14 +88,9 @@ class Department(models.Model):
     )
 
     name = models.CharField(max_length=150)
-
     code = models.CharField(max_length=30)
-
     description = models.TextField(blank=True)
-
-    is_active = models.BooleanField(default=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
+    active = models.BooleanField(default=True)
 
     class Meta:
         constraints = [
@@ -153,12 +104,7 @@ class Department(models.Model):
         return self.name
 
 
-# =====================================
-# 4. EMPLOYEE PROFILES
-# =====================================
-
 class EmployeeProfile(models.Model):
-
     user = models.OneToOneField(
         User,
         on_delete=models.CASCADE,
@@ -166,97 +112,66 @@ class EmployeeProfile(models.Model):
     )
 
     employee_number = models.CharField(
-        max_length=50,
+        max_length=30,
         unique=True
     )
 
     department = models.ForeignKey(
         Department,
-        on_delete=models.PROTECT,
-        related_name="employees"
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True
     )
 
     primary_location = models.ForeignKey(
         Location,
-        on_delete=models.PROTECT,
-        related_name="employees"
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True
     )
 
     job_title = models.CharField(max_length=150)
-
     phone = models.CharField(max_length=30, blank=True)
-
     hire_date = models.DateField(null=True, blank=True)
-
-    is_active = models.BooleanField(default=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
+    active = models.BooleanField(default=True)
 
     def __str__(self):
         return f"{self.employee_number} - {self.user.username}"
 
 
-# =====================================
-# 5. CURRENCIES
-# =====================================
-
 class Currency(models.Model):
-
-    code = models.CharField(
-        max_length=3,
-        unique=True
-    )
-
+    code = models.CharField(max_length=3, unique=True)
     name = models.CharField(max_length=100)
-
     symbol = models.CharField(max_length=10)
-
     decimal_places = models.PositiveSmallIntegerField(default=2)
-
-    is_active = models.BooleanField(default=True)
+    active = models.BooleanField(default=True)
 
     def __str__(self):
         return f"{self.code} - {self.name}"
 
 
-# =====================================
-# 6. EXCHANGE RATES
-# =====================================
-
 class ExchangeRate(models.Model):
-
     from_currency = models.ForeignKey(
         Currency,
         on_delete=models.PROTECT,
-        related_name="outgoing_rates"
+        related_name="exchange_rates_from"
     )
 
     to_currency = models.ForeignKey(
         Currency,
         on_delete=models.PROTECT,
-        related_name="incoming_rates"
+        related_name="exchange_rates_to"
     )
 
-    rate = models.DecimalField(
-        max_digits=18,
-        decimal_places=6
-    )
-
+    rate = models.DecimalField(max_digits=20, decimal_places=8)
     effective_date = models.DateField()
-
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-effective_date"]
-
         constraints = [
             models.UniqueConstraint(
-                fields=[
-                    "from_currency",
-                    "to_currency",
-                    "effective_date"
-                ],
-                name="unique_currency_rate_per_day"
+                fields=["from_currency", "to_currency", "effective_date"],
+                name="unique_exchange_rate_per_day"
             ),
             models.CheckConstraint(
                 condition=models.Q(rate__gt=0),
@@ -265,11 +180,8 @@ class ExchangeRate(models.Model):
             models.CheckConstraint(
                 condition=~models.Q(from_currency=models.F("to_currency")),
                 name="exchange_currencies_must_differ"
-            )
+            ),
         ]
 
     def __str__(self):
-        return (
-            f"1 {self.from_currency.code} = "
-            f"{self.rate} {self.to_currency.code}"
-        )
+        return f"{self.from_currency} to {self.to_currency}: {self.rate}"
