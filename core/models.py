@@ -687,7 +687,13 @@ class ProcessingBatch(models.Model):
         on_delete=models.PROTECT,
         related_name="processing_batches"
     )
-
+    equipment = models.ForeignKey(
+    ProcessingEquipment,
+    on_delete=models.PROTECT,
+    null=True,
+    blank=True,
+    related_name="processing_batches"
+)
     process_type = models.CharField(
         max_length=20,
         choices=PROCESS_TYPES
