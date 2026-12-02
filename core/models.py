@@ -778,6 +778,44 @@ class ProcessingBatch(models.Model):
             (item.quantity_kg for item in self.outputs.all()),
             0
         )
+            @property
+    def total_input_kg(self):
+        return sum(
+            (item.quantity_kg for item in self.inputs.all()),
+            0
+        )
+
+    @property
+    def total_output_kg(self):
+        return sum(
+            (item.quantity_kg for item in self.outputs.all()),
+            0
+        )
+
+    @property
+    def weight_difference_kg(self):
+        return self.total_input_kg - self.total_output_kg
+
+    @property
+    def yield_percentage(self):
+        if self.total_input_kg <= 0:
+            return Decimal("0.00")
+
+        return (
+            self.total_output_kg / self.total_input_kg
+        ) * Decimal("100")
+
+    @property
+    def loss_percentage(self):
+        if self.total_input_kg <= 0:
+            return Decimal("0.00")
+
+        return (
+            self.weight_difference_kg / self.total_input_kg
+        ) * Decimal("100")
+
+    def __str__(self):
+        return f"{self.batch_number} - {self.get_process_type_display()}"
 
     def __str__(self):
         return f"{self.batch_number} - {self.get_process_type_display()}"
