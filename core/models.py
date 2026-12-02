@@ -428,6 +428,7 @@ class CoffeePurchaseItem(models.Model):
         return f"{self.purchase.purchase_number} - {self.get_coffee_form_display()}"
 
 
+
 class CoffeeStock(models.Model):
 
     COFFEE_FORM_CHOICES = [
@@ -470,7 +471,12 @@ class CoffeeStock(models.Model):
                 name="coffee_stock_cannot_be_negative"
             ),
         ]
-        class StockMovement(models.Model):
+
+    def __str__(self):
+        return f"{self.location} - {self.coffee_form}: {self.quantity_kg} kg"
+
+
+class StockMovement(models.Model):
 
     MOVEMENT_CHOICES = [
         ("RECEIVE", "Coffee Received"),
@@ -535,8 +541,3 @@ class CoffeeStock(models.Model):
             f"{self.get_movement_type_display()} - "
             f"{self.coffee_form} - {self.quantity_kg} kg"
         )
-
-    def __str__(self):
-        return f"{self.location} - {self.coffee_form}: {self.quantity_kg} kg"
-
-
