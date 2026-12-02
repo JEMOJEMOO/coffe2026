@@ -10,6 +10,7 @@ from .models import (
     Cooperative,
     Farmer,
     CooperativeMembership,
+    CoffeePurchase,
     CoffeePurchaseItem,
      CoffeeStock,
 )
