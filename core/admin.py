@@ -11,6 +11,7 @@ from .models import (
     Farmer,
     CooperativeMembership,
     CoffeePurchaseItem,
+     CoffeeStock,
 )
 
 admin.site.register(Company)
