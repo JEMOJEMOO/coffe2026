@@ -557,13 +557,15 @@ PROCESSING_COFFEE_FORM_CHOICES = [
 class ProcessingBatch(models.Model):
 
     PROCESS_TYPES = [
-        ("WASHING", "Washing"),
-        ("DRYING", "Drying"),
-        ("HULLING", "Hulling"),
-        ("SORTING", "Sorting and Grading"),
-        ("ROASTING", "Roasting"),
-        ("BLENDING", "Blending"),
-        ("OTHER", "Other Processing"),
+       ("PULPING", "Pulping"),
+    ("FERMENTATION", "Fermentation"),
+    ("WASHING", "Washing"),
+    ("DRYING", "Mechanical Drying"),
+    ("HULLING", "Hulling"),
+    ("SORTING", "Sorting and Grading"),
+    ("ROASTING", "Roasting"),
+    ("BLENDING", "Blending"),
+    ("OTHER", "Other Processing"),
     ]
 
     STATUS_CHOICES = [
