@@ -43,4 +43,5 @@ list_filter = ("status", "currency", "purchase_date")
 
     search_fields = (
          "purchase_number",
+        "farmer__first_name",
 
