@@ -246,6 +246,24 @@ class ProcessingOutputAdmin(admin.ModelAdmin):
     search_fields = (
         "batch__batch_number",
     )
+
+    def has_change_permission(self, request, obj=None):
+        if obj and obj.batch.status in ("COMPLETED", "CANCELLED"):
+            return False
+        return super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if obj and obj.batch.status in ("COMPLETED", "CANCELLED"):
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "batch":
+            kwargs["queryset"] = ProcessingBatch.objects.exclude(
+                status__in=("COMPLETED", "CANCELLED")
+            )
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+    )
     # ==========================================
 # PROCESSING EQUIPMENT
 # ==========================================
