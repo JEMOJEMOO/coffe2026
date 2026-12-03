@@ -129,3 +129,147 @@ def post_processing_batch_to_inventory(batch_id, user=None):
                 notes=f"Output produced by processing batch {batch.batch_number}. "
                       f"{item.notes}"
             )
+
+
+@transaction.atomic
+def approve_stock_adjustment(adjustment_id, user):
+    if user is None or not user.is_authenticated:
+        raise ValidationError(
+            "An authenticated user is required to approve adjustments."
+        )
+
+    adjustment = (
+        StockAdjustment.objects
+        .select_for_update()
+        .get(pk=adjustment_id)
+    )
+
+    if adjustment.status != "DRAFT":
+        raise ValidationError(
+            "Only draft adjustments can be approved."
+        )
+
+    adjustment.full_clean()
+
+    adjustment.status = "APPROVED"
+    adjustment.approved_by = user
+    adjustment.approved_at = timezone.now()
+
+    adjustment.save(
+        update_fields=[
+            "status",
+            "approved_by",
+            "approved_at",
+        ]
+    )
+
+    return adjustment
+
+
+@transaction.atomic
+def post_stock_adjustment(adjustment_id, user):
+    if user is None or not user.is_authenticated:
+        raise ValidationError(
+            "An authenticated user is required to post adjustments."
+        )
+
+    adjustment = (
+        StockAdjustment.objects
+        .select_for_update()
+        .get(pk=adjustment_id)
+    )
+
+    if adjustment.status != "APPROVED":
+        raise ValidationError(
+            "Only approved adjustments can be posted."
+        )
+
+    adjustment.full_clean()
+
+    if adjustment.adjustment_type == "IN":
+
+        stock, created = CoffeeStock.objects.get_or_create(
+            company=adjustment.company,
+            location=adjustment.location,
+            coffee_form=adjustment.coffee_form,
+            defaults={
+                "quantity_kg": Decimal("0.000")
+            }
+        )
+
+        stock = (
+            CoffeeStock.objects
+            .select_for_update()
+            .get(pk=stock.pk)
+        )
+
+        stock.quantity_kg += adjustment.quantity_kg
+
+        movement_type = "ADJUSTMENT_IN"
+
+    elif adjustment.adjustment_type == "OUT":
+
+        stock = (
+            CoffeeStock.objects
+            .select_for_update()
+            .filter(
+                company=adjustment.company,
+                location=adjustment.location,
+                coffee_form=adjustment.coffee_form
+            )
+            .first()
+        )
+
+        if stock is None or stock.quantity_kg < adjustment.quantity_kg:
+            available = (
+                stock.quantity_kg
+                if stock
+                else Decimal("0.000")
+            )
+
+            raise ValidationError(
+                f"Insufficient stock for adjustment. "
+                f"Required: {adjustment.quantity_kg} kg. "
+                f"Available: {available} kg."
+            )
+
+        stock.quantity_kg -= adjustment.quantity_kg
+
+        movement_type = "ADJUSTMENT_OUT"
+
+    else:
+        raise ValidationError(
+            "Invalid stock adjustment type."
+        )
+
+    stock.save(update_fields=["quantity_kg", "updated_at"])
+
+    StockMovement.objects.create(
+        company=adjustment.company,
+        location=adjustment.location,
+        coffee_form=adjustment.coffee_form,
+        movement_type=movement_type,
+        quantity_kg=adjustment.quantity_kg,
+        adjustment=adjustment,
+        created_by=user,
+        notes=(
+            f"Stock adjustment {adjustment.adjustment_number}. "
+            f"Reason: {adjustment.reason}. "
+            f"{adjustment.notes}"
+        )
+    )
+
+    adjustment.status = "POSTED"
+    adjustment.posted_by = user
+    adjustment.posted_at = timezone.now()
+
+    adjustment.save(
+        update_fields=[
+            "status",
+            "posted_by",
+            "posted_at",
+        ]
+    )
+
+    return adjustment
+
