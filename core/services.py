@@ -9,3 +9,119 @@ from .models import (
     ProcessingBatch,
     StockMovement,
 )
+
+def post_processing_batch_to_inventory(batch_id):
+    with transaction.atomic():
+
+        # Lock the processing batch to prevent duplicate posting
+        batch = (
+            ProcessingBatch.objects
+            .select_for_update()
+            .get(pk=batch_id)
+        )
+
+        if batch.status != "COMPLETED":
+            raise ValidationError(
+                "Only completed processing batches can update inventory."
+            )
+
+        # Prevent duplicate inventory posting
+        if StockMovement.objects.filter(
+            processing_batch=batch
+        ).exists():
+            raise ValidationError(
+                "This processing batch has already been posted to inventory."
+            )
+
+        # Confirm that the batch has inputs and outputs
+        inputs = list(batch.inputs.all())
+        outputs = list(batch.outputs.all())
+
+        if not inputs or not outputs:
+            raise ValidationError(
+                "The batch must have at least one input and one output."
+            )
+
+        # Group input quantities by coffee form
+        input_totals = defaultdict(lambda: Decimal("0.000"))
+
+        for item in inputs:
+            input_totals[item.coffee_form] += item.quantity_kg
+
+        # Lock existing stock records for input coffee
+        input_stocks = {
+            stock.coffee_form: stock
+            for stock in CoffeeStock.objects.select_for_update().filter(
+                company=batch.company,
+                location=batch.location,
+                coffee_form__in=input_totals.keys()
+            )
+        }
+
+        # Check available stock before making any changes
+        for coffee_form, required_quantity in input_totals.items():
+
+            stock = input_stocks.get(coffee_form)
+
+            if stock is None or stock.quantity_kg < required_quantity:
+                available = (
+                    stock.quantity_kg
+                    if stock
+                    else Decimal("0.000")
+                )
+
+                raise ValidationError(
+                    f"Insufficient stock for {coffee_form}. "
+                    f"Required: {required_quantity} kg. "
+                    f"Available: {available} kg."
+                )
+
+        # Deduct all processing inputs
+        for coffee_form, required_quantity in input_totals.items():
+
+            stock = input_stocks[coffee_form]
+            stock.quantity_kg -= required_quantity
+            stock.save(update_fields=["quantity_kg", "updated_at"])
+
+        # Record input movements
+        for item in inputs:
+            StockMovement.objects.create(
+                company=batch.company,
+                location=batch.location,
+                coffee_form=item.coffee_form,
+                movement_type="PROCESSING_OUT",
+                quantity_kg=item.quantity_kg,
+                processing_batch=batch,
+                notes=f"Input consumed by processing batch {batch.batch_number}. "
+                      f"{item.notes}"
+            )
+
+        # Add processing outputs to stock
+        for item in outputs:
+
+            stock, created = CoffeeStock.objects.get_or_create(
+                company=batch.company,
+                location=batch.location,
+                coffee_form=item.coffee_form,
+                defaults={
+                    "quantity_kg": Decimal("0.000")
+                }
+            )
+
+            # Lock the output stock record
+            stock = CoffeeStock.objects.select_for_update().get(pk=stock.pk)
+
+            stock.quantity_kg += item.quantity_kg
+            stock.save(update_fields=["quantity_kg", "updated_at"])
+
+            # Record output movement
+            StockMovement.objects.create(
+                company=batch.company,
+                location=batch.location,
+                coffee_form=item.coffee_form,
+                movement_type="PROCESSING_IN",
+                quantity_kg=item.quantity_kg,
+                processing_batch=batch,
+                notes=f"Output produced by processing batch {batch.batch_number}. "
+                      f"{item.notes}"
+            )
