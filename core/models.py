@@ -570,6 +570,14 @@ class StockMovement(models.Model):
         related_name="stock_movements"
     )
 
+        processing_batch = models.ForeignKey(
+        ProcessingBatch,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="stock_movements"
+    )
+
     notes = models.TextField(blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
