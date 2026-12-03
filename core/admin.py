@@ -136,8 +136,60 @@ class ProcessingOutputInline(admin.TabularInline):
 
 
 @admin.register(ProcessingBatch)
-class ProcessingBatchAdmin(admin.ModelAdmin):
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        try:
+            with transaction.atomic():
+                return super().changeform_view(
+                    request,
+                    object_id,
+                    form_url,
+                    extra_context
+                )
 
+        except ValidationError as error:
+            self.message_user(
+                request,
+                "Inventory posting failed: " + "; ".join(error.messages),
+                level=messages.ERROR
+            )
+            return redirect(request.path)
+
+    def save_model(self, request, obj, form, change):
+        if change:
+            obj._previous_status = (
+                ProcessingBatch.objects
+                .filter(pk=obj.pk)
+                .values_list("status", flat=True)
+                .first()
+            )
+        else:
+            obj._previous_status = None
+
+        super().save_model(request, obj, form, change)
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+
+        previous_status = getattr(
+            form.instance,
+            "_previous_status",
+            None
+        )
+
+        if (
+            previous_status != "COMPLETED"
+            and form.instance.status == "COMPLETED"
+        ):
+            post_processing_batch_to_inventory(form.instance.pk)
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj and obj.status in ("COMPLETED", "CANCELLED"):
+            return [
+                field.name
+                for field in self.model._meta.fields
+            ]
+
+        return self.readonly_fields
     def get_readonly_fields(self, request, obj=None):
         if obj and obj.status in ("COMPLETED", "CANCELLED"):
             return [
