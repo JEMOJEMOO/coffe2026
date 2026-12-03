@@ -18,6 +18,7 @@ from .models import (
     CoffeePurchase,
     CoffeePurchaseItem,
     CoffeeStock,
+    StockAdjustment,
     StockMovement,
     ProcessingEquipment,
     ProcessingBatch,
