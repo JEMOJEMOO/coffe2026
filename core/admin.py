@@ -180,8 +180,10 @@ class ProcessingOutputInline(admin.TabularInline):
             previous_status != "COMPLETED"
             and form.instance.status == "COMPLETED"
         ):
-            post_processing_batch_to_inventory(form.instance.pk)
-
+            post_processing_batch_to_inventory(
+    form.instance.pk,
+    user=request.user
+        )
     def get_readonly_fields(self, request, obj=None):
         if obj and obj.status in ("COMPLETED", "CANCELLED"):
             return [
