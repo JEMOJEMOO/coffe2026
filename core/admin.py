@@ -106,14 +106,41 @@ class ProcessingInputInline(admin.TabularInline):
     model = ProcessingInput
     extra = 1
 
+    def has_add_permission(self, request, obj=None):
+        return obj is None or obj.status not in ("COMPLETED", "CANCELLED")
+
+    def has_change_permission(self, request, obj=None):
+        return obj is None or obj.status not in ("COMPLETED", "CANCELLED")
+
+    def has_delete_permission(self, request, obj=None):
+        return obj is None or obj.status not in ("COMPLETED", "CANCELLED")
+
 
 class ProcessingOutputInline(admin.TabularInline):
     model = ProcessingOutput
     extra = 1
 
+    def has_add_permission(self, request, obj=None):
+        return obj is None or obj.status not in ("COMPLETED", "CANCELLED")
+
+    def has_change_permission(self, request, obj=None):
+        return obj is None or obj.status not in ("COMPLETED", "CANCELLED")
+
+    def has_delete_permission(self, request, obj=None):
+        return obj is None or obj.status not in ("COMPLETED", "CANCELLED")
+
 
 @admin.register(ProcessingBatch)
 class ProcessingBatchAdmin(admin.ModelAdmin):
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj and obj.status in ("COMPLETED", "CANCELLED"):
+            return [
+                field.name
+                for field in self.model._meta.fields
+            ]
+
+        return self.readonly_fields
 
     list_display = (
         "batch_number",
