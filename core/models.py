@@ -912,7 +912,7 @@ class ProcessingInput(models.Model):
             f"{self.batch.batch_number} - "
             f"Input: {self.coffee_form} - {self.quantity_kg} kg"
         )
-
+        
 
 class ProcessingOutput(models.Model):
 
@@ -956,3 +956,134 @@ class ProcessingOutput(models.Model):
             f"Output: {self.coffee_form} - {self.quantity_kg} kg"
         )
 
+class StockAdjustment(models.Model):
+
+    ADJUSTMENT_TYPE_CHOICES = [
+        ("IN", "Adjustment In"),
+        ("OUT", "Adjustment Out"),
+    ]
+
+    STATUS_CHOICES = [
+        ("DRAFT", "Draft"),
+        ("APPROVED", "Approved"),
+        ("POSTED", "Posted"),
+        ("CANCELLED", "Cancelled"),
+    ]
+
+    company = models.ForeignKey(
+        Company,
+        on_delete=models.PROTECT,
+        related_name="stock_adjustments"
+    )
+
+    adjustment_number = models.CharField(max_length=50)
+
+    location = models.ForeignKey(
+        Location,
+        on_delete=models.PROTECT,
+        related_name="stock_adjustments"
+    )
+
+    coffee_form = models.CharField(
+        max_length=20,
+        choices=CoffeeStock.COFFEE_FORM_CHOICES
+    )
+
+    adjustment_type = models.CharField(
+        max_length=10,
+        choices=ADJUSTMENT_TYPE_CHOICES
+    )
+
+    quantity_kg = models.DecimalField(
+        max_digits=14,
+        decimal_places=3
+    )
+
+    reason = models.TextField()
+
+    status = models.CharField(
+        max_length=15,
+        choices=STATUS_CHOICES,
+        default="DRAFT"
+    )
+
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_stock_adjustments"
+    )
+
+    approved_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="approved_stock_adjustments"
+    )
+
+    posted_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="posted_stock_adjustments"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    approved_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    posted_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company", "adjustment_number"],
+                name="unique_stock_adjustment_number_per_company"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity_kg__gt=0),
+                name="stock_adjustment_quantity_must_be_positive"
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if (
+            self.company_id
+            and self.location_id
+            and self.location.company_id != self.company_id
+        ):
+            raise ValidationError(
+                "The selected location must belong to the selected company."
+            )
+
+        if self.quantity_kg is not None and self.quantity_kg <= 0:
+            raise ValidationError(
+                "Adjustment quantity must be greater than zero."
+            )
+
+        if not self.reason or not self.reason.strip():
+            raise ValidationError(
+                "A reason is required for every stock adjustment."
+            )
+
+    def __str__(self):
+        return (
+            f"{self.adjustment_number} - "
+            f"{self.get_adjustment_type_display()} - "
+            f"{self.coffee_form} - {self.quantity_kg} kg"
+        )
