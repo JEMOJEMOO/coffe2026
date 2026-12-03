@@ -92,6 +92,7 @@ def post_processing_batch_to_inventory(batch_id, user=None):
                 movement_type="PROCESSING_OUT",
                 quantity_kg=item.quantity_kg,
                 processing_batch=batch,
+                created_by=user,
                 notes=f"Input consumed by processing batch {batch.batch_number}. "
                       f"{item.notes}"
             )
