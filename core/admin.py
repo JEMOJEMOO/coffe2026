@@ -352,3 +352,47 @@ class ProcessingEquipmentAdmin(admin.ModelAdmin):
         "equipment_code",
         "name",
     )
+
+@admin.register(StockAdjustment)
+class StockAdjustmentAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "adjustment_number",
+        "company",
+        "location",
+        "coffee_form",
+        "adjustment_type",
+        "quantity_kg",
+        "status",
+        "created_by",
+        "created_at",
+    )
+
+    list_filter = (
+        "status",
+        "adjustment_type",
+        "coffee_form",
+        "location",
+    )
+
+    search_fields = (
+        "adjustment_number",
+        "reason",
+        "company__name",
+        "location__name",
+    )
+
+    readonly_fields = (
+        "created_by",
+        "created_at",
+        "approved_by",
+        "approved_at",
+        "posted_by",
+        "posted_at",
+    )
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.created_by = request.user
+
+        super().save_model(request, obj, form, change)
