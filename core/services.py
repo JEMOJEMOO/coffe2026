@@ -10,7 +10,7 @@ from .models import (
     StockMovement,
 )
 
-def post_processing_batch_to_inventory(batch_id):
+def post_processing_batch_to_inventory(batch_id, user=None):
     with transaction.atomic():
 
         # Lock the processing batch to prevent duplicate posting
