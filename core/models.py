@@ -578,6 +578,14 @@ class StockMovement(models.Model):
         related_name="stock_movements"
     )
 
+     created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recorded_stock_movements"
+    )
+
     notes = models.TextField(blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
