@@ -424,6 +424,36 @@ class CoffeePurchaseItem(models.Model):
     def clean(self):
         super().clean()
 
+                # Validate processing batch status transitions
+        if self.pk:
+            previous_status = (
+                ProcessingBatch.objects
+                .filter(pk=self.pk)
+                .values_list("status", flat=True)
+                .first()
+            )
+
+            allowed_transitions = {
+                "DRAFT": ["IN_PROGRESS", "CANCELLED"],
+                "IN_PROGRESS": ["COMPLETED", "CANCELLED"],
+                "COMPLETED": [],
+                "CANCELLED": [],
+            }
+
+            if (
+                previous_status
+                and self.status != previous_status
+                and self.status not in allowed_transitions.get(
+                    previous_status, []
+                )
+            ):
+                raise ValidationError({
+                    "status": (
+                        f"A batch cannot move from "
+                        f"{previous_status} to {self.status}."
+                    )
+                })
+
         if self.quantity_kg is not None and self.quantity_kg <= 0:
             raise ValidationError("Quantity must be greater than zero.")
 
